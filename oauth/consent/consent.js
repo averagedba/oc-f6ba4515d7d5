@@ -15,12 +15,16 @@
   const sb = supabase.createClient(SUPABASE_URL, PUBLISHABLE_KEY, {
     auth: { persistSession: true, detectSessionInUrl: true, flowType: "pkce" },
   });
+  let pendingEmail = "";
   const authId = new URLSearchParams(location.search).get("authorization_id");
 
   async function show() {
+    const hp = new URLSearchParams(location.hash.replace(/^#/, ""));
+    const urlErr = new URLSearchParams(location.search).get("error_description") || hp.get("error_description");
+    if (urlErr) msg("Sign-in link problem: " + urlErr + ". Request a new code below.");
     if (!authId) { msg("Nothing to approve. Start the connection from Claude or ChatGPT."); return; }
     const { data: s } = await sb.auth.getSession();
-    if (!s.session) { msg(""); $("login").hidden = false; return; }
+    if (!s.session) { if (!urlErr) msg(""); $("login").hidden = false; return; }
     $("who").textContent = "Signed in. ";
     const out = document.createElement("a"); out.href = "#"; out.textContent = "Sign out";
     out.onclick = async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
@@ -57,11 +61,22 @@
       email: $("email").value.trim(),
       options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname + "?authorization_id=" + encodeURIComponent(authId) },
     });
+    pendingEmail = $("email").value.trim();
     $("login").hidden = true;
     // Same answer either way so the page does not reveal whether an address has an account.
-    msg(error && error.status === 429 ? "Too many tries. Wait a few minutes." : "If that address is allowed, a sign-in link is on its way. Open it on this device.");
+    if (error && error.status === 429) { msg("Too many tries. Wait a few minutes."); $("login").hidden = false; return; }
+    msg("If that address is allowed, a code and link are on their way.");
+    $("codeform").hidden = false;
   });
 
-  sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" && $("login").hidden === false) show(); });
+  $("codeform").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const { error } = await sb.auth.verifyOtp({ email: pendingEmail, token: $("code").value.trim(), type: "email" });
+    if (error) { msg("That code did not work. Check it, or request a new one."); $("code").value = ""; return; }
+    $("codeform").hidden = true;
+    show();
+  });
+
+  sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" && $("login").hidden === false && $("codeform").hidden) show(); });
   show();
 })();

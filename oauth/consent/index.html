@@ -28,6 +28,12 @@
   <button type="submit">Send sign-in link</button>
 </form>
 
+<form id="codeform" hidden>
+  <p>Enter the 6-digit code from the email. (You can also use the link in that email, in this same browser.)</p>
+  <label>Code <input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+  <button type="submit">Verify code</button>
+</form>
+
 <section id="consent" hidden>
   <p>An app is asking to connect to your Open Brain.</p>
   <dl>
