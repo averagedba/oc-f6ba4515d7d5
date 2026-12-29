@@ -64,7 +64,7 @@
     pendingEmail = $("email").value.trim();
     $("login").hidden = true;
     // Same answer either way so the page does not reveal whether an address has an account.
-    if (error && error.status === 429) { msg("Too many tries. Wait a few minutes."); $("login").hidden = false; return; }
+    if (error && error.status === 429) { msg("Too many emails requested. If you already received a code in the last hour, enter it below."); $("codeform").hidden = false; return; }
     msg("If that address is allowed, a code and link are on their way.");
     $("codeform").hidden = false;
   });
